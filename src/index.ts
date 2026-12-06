@@ -20,6 +20,18 @@ const replyFromChannel = inGroup
   .filter((c) => c.msg?.reply_to_message?.is_automatic_forward === true)
   .filter((c) => c.msg?.reply_to_message?.caption !== undefined);
 const forwarded = inGroup.filter((c) => c.msg?.is_automatic_forward === true);
+const isAdmin = bot.chatType("private").filter(async (c) => {
+  if (!c.from) return false;
+  try {
+    const member = await c.api.getChatMember(
+      parseInt(`-100${process.env.CHAT_ID}`),
+      c.from.id,
+    );
+    return ["creator", "administrator", "member"].includes(member.status);
+  } catch {
+    return false;
+  }
+});
 
 // add new orders
 forwarded.on(":caption", async (c) => {
@@ -71,7 +83,7 @@ for (const status of statuses) {
 }
 
 // commands
-bot.chatType("private").command("commands", async (c) => {
+isAdmin.command("commands", async (c) => {
   await bot.api.setMyCommands([
     { command: "n", description: "Новый" },
     { command: "r", description: "В работе" },
@@ -90,7 +102,7 @@ const generateKeyboard = (status?: (typeof statuses)[number]) => {
   }
   return kb;
 };
-bot.chatType("private").command("post", async (c) => {
+isAdmin.command("post", async (c) => {
   try {
     await bot.api.editMessageText(
       parseInt(`-100${process.env.CHANNEL_ID}`),
